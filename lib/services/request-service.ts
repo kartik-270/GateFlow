@@ -8,6 +8,7 @@ import {
 import {
   assertCanCreateRequest,
   assertCanEditDraft,
+  isStatusVisibleToRole,
   validateStatusTransition,
 } from "@/lib/workflow/workflow";
 import { ForbiddenError, NotFoundError } from "@/lib/errors/app-error";
@@ -50,7 +51,7 @@ export function canViewRequest(req: WorkflowRequest, actor: User): boolean {
   if (actor.role === "Creator") {
     return req.createdBy === actor.id;
   }
-  return req.status !== "Draft";
+  return isStatusVisibleToRole(req.status, actor.role);
 }
 
 export function assertCanViewRequest(req: WorkflowRequest, actor: User): void {
@@ -62,9 +63,9 @@ export function assertCanViewRequest(req: WorkflowRequest, actor: User): void {
     });
   }
 
-  if (actor.role === "Reviewer" && req.status === "Draft") {
+  if (!isStatusVisibleToRole(req.status, actor.role)) {
     throw new ForbiddenError(
-      "Reviewers cannot view requests in 'Draft' status.",
+      `${actor.role}s cannot view requests in '${req.status}' status.`,
       {
         id: req.id,
         status: req.status,

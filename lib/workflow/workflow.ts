@@ -21,6 +21,28 @@ export const ALLOWED_TRANSITIONS: Record<
 };
 
 /**
+ * Request statuses that are private to the owning Creator and hidden from Reviewers.
+ */
+export const REVIEWER_HIDDEN_STATUSES: readonly RequestStatus[] = [
+  "Draft",
+  "Cancelled",
+];
+
+/**
+ * Returns whether requests in the given status are visible to the given role.
+ * Ownership checks for Creators are enforced separately per request.
+ */
+export function isStatusVisibleToRole(
+  status: RequestStatus,
+  role: UserRole
+): boolean {
+  if (role === "Reviewer") {
+    return !REVIEWER_HIDDEN_STATUSES.includes(status);
+  }
+  return true;
+}
+
+/**
  * Required role to execute a transition into each target status.
  * Draft is strictly an initial creation state and cannot be entered via transition.
  */

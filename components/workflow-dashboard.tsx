@@ -9,6 +9,7 @@ import {
   type User,
   type WorkflowRequest,
 } from "@/lib/workflow/types";
+import { isStatusVisibleToRole } from "@/lib/workflow/workflow";
 import { workflowApi } from "@/lib/api/client";
 import { RequestDetailPanel } from "./request-detail-panel";
 import { RequestFormModal } from "./request-form-modal";
@@ -150,12 +151,13 @@ export function WorkflowDashboard() {
 
     if (res.ok && res.data) {
       const nextUser = res.data.user;
-      const isReviewer = nextUser.role === "Reviewer";
-      const nextFilter =
-        isReviewer && statusFilter === "Draft" ? "All" : statusFilter;
+      const shouldResetFilter =
+        statusFilter !== "All" &&
+        !isStatusVisibleToRole(statusFilter, nextUser.role);
+      const nextFilter = shouldResetFilter ? "All" : statusFilter;
 
       setActiveUser(nextUser);
-      if (isReviewer && statusFilter === "Draft") {
+      if (shouldResetFilter) {
         setStatusFilter("All");
       }
       toast.dismiss("create-request-role-error");
@@ -272,8 +274,8 @@ export function WorkflowDashboard() {
             >
               All ({totalCount})
             </button>
-            {REQUEST_STATUSES.filter(
-              (status) => !(activeUser?.role === "Reviewer" && status === "Draft")
+            {REQUEST_STATUSES.filter((status) =>
+              activeUser ? isStatusVisibleToRole(status, activeUser.role) : true
             ).map((status) => (
               <button
                 key={status}

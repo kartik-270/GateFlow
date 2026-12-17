@@ -81,7 +81,7 @@ Every request follows a deterministic finite state machine enforced centrally in
   - Can cancel their own pre-decision requests (`Draft -> Cancelled`, `Submitted -> Cancelled`).
   - Cannot approve or reject requests (`403 Forbidden`).
 - **Reviewer**
-  - Can view non-draft requests (`Submitted`, `Approved`, `Rejected`, `Cancelled`); `Draft` requests are hidden from list responses and blocked with `403 Forbidden` on direct single-request lookup.
+  - Can view `Submitted`, `Approved`, and `Rejected` requests; `Draft` and `Cancelled` requests are hidden from list responses and blocked with `403 Forbidden` on direct single-request lookup.
   - Can approve or reject `Submitted` requests (`Submitted -> Approved` or `Submitted -> Rejected`) with an optional decision note.
   - Cannot create requests, edit drafts, submit requests, or cancel requests (`403 Forbidden`).
   - Cannot review `Draft` or terminal requests (`409 Conflict`).
@@ -203,7 +203,7 @@ curl -X POST http://localhost:3000/api/requests \
   -H "x-user-id: creator-1" \
   -d '{"title":"Enable Read Replica","description":"Provision replica for BI analytics."}'
 
-# 2. List visible requests as Creator vs Reviewer (Reviewer does not see Drafts)
+# 2. List visible requests as Creator vs Reviewer (Reviewer does not see Draft or Cancelled requests)
 curl http://localhost:3000/api/requests -H "x-user-id: creator-1"
 curl http://localhost:3000/api/requests -H "x-user-id: reviewer-1"
 
@@ -238,7 +238,7 @@ curl -X POST http://localhost:3000/api/requests/REQ-1006/transition \
 
 ### Assumptions
 1. **Simulated Identity Without External Auth:** Because the PRD defines `User` as `{ id, role }` without login/password or OAuth flows and requires zero external infrastructure, three users (`creator-1`, `creator-2`, `reviewer-1`) are pre-seeded in memory. Clients identify themselves via the `x-user-id` header or the HTTP-only `workflow_user_id` cookie set by `POST /api/session`, with an `x-user-role` consistency check to prevent role spoofing.
-2. **Creator Isolation & Draft Privacy:** Each Creator can only view, edit (`Draft`), submit, and cancel requests where `createdBy === user.id`. Reviewers can view all non-draft requests (`Submitted`, `Approved`, `Rejected`, `Cancelled`) across Creators, while `Draft` requests remain hidden from Reviewers (`403 Forbidden` on direct lookup).
+2. **Creator Isolation & Draft/Cancelled Privacy:** Each Creator can only view, edit (`Draft`), submit, and cancel requests where `createdBy === user.id`. Reviewers can view `Submitted`, `Approved`, and `Rejected` requests across Creators, while `Draft` and `Cancelled` requests remain hidden from Reviewers (`403 Forbidden` on direct lookup).
 3. **Terminal States (`Approved`, `Rejected`, `Cancelled`):** Once a request enters `Approved`, `Rejected`, or `Cancelled`, no further state transitions are permitted. In particular, `Rejected -> Cancelled` is blocked because review has already concluded and overwriting a Reviewer's rejection with `Cancelled` would compromise audit integrity; cancellation is allowed strictly before approval/decision (`Draft` and `Submitted`).
 4. **Ephemeral In-Memory Persistence:** Data is stored in memory for local zero-setup execution; restarting the Node.js process resets the store back to the 5 seeded requests.
 
